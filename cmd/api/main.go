@@ -1,14 +1,40 @@
 package main
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/SNVDR/briskdel/internal/config"
 )
 
 func main() {
+	var logger *slog.Logger
+
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error(err.Error())
+		os.Exit(1)
+	}
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+		opts := &slog.HandlerOptions{
+			AddSource: true,
+		}
+		logger = slog.New(slog.NewJSONHandler(os.Stdout, opts))
+	} else {
+		opts := &slog.HandlerOptions{
+			AddSource: true,
+			Level:     slog.LevelDebug,
+		}
+		logger = slog.New(slog.NewTextHandler(os.Stdout, opts))
+	}
+
+	logger.Info("server starting", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
+
 	router := gin.New()
 
 	router.Use(gin.Recovery())
@@ -20,7 +46,7 @@ func main() {
 	})
 
 	server := &http.Server{
-		Addr:              ":8080",
+		Addr:              cfg.HTTPAddr,
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -29,6 +55,7 @@ func main() {
 	}
 
 	if err := server.ListenAndServe(); err != nil {
-		log.Fatal(err.Error())
+		logger.Error(err.Error())
+		os.Exit(1)
 	}
 }
