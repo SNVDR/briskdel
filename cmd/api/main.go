@@ -12,25 +12,16 @@ import (
 )
 
 func main() {
-	var logger *slog.Logger
-
 	cfg, err := config.Load()
+
+	logger := newLogger(cfg.AppEnv)
+
 	if err != nil {
-		slog.Error(err.Error())
+		slog.Error("server failed", err.Error())
 		os.Exit(1)
 	}
 	if cfg.AppEnv == "production" {
 		gin.SetMode(gin.ReleaseMode)
-		opts := &slog.HandlerOptions{
-			AddSource: true,
-		}
-		logger = slog.New(slog.NewJSONHandler(os.Stdout, opts))
-	} else {
-		opts := &slog.HandlerOptions{
-			AddSource: true,
-			Level:     slog.LevelDebug,
-		}
-		logger = slog.New(slog.NewTextHandler(os.Stdout, opts))
 	}
 
 	logger.Info("server starting", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
@@ -55,7 +46,27 @@ func main() {
 	}
 
 	if err := server.ListenAndServe(); err != nil {
-		logger.Error(err.Error())
+		logger.Error("server failed", "err", err)
+
 		os.Exit(1)
 	}
+}
+
+func newLogger(appEnv string) *slog.Logger {
+	var logger *slog.Logger
+
+	if appEnv == "production" {
+		opts := &slog.HandlerOptions{
+			AddSource: true,
+		}
+		logger = slog.New(slog.NewJSONHandler(os.Stdout, opts))
+	} else {
+		opts := &slog.HandlerOptions{
+			AddSource: true,
+			Level:     slog.LevelDebug,
+		}
+		logger = slog.New(slog.NewTextHandler(os.Stdout, opts))
+	}
+
+	return logger
 }
