@@ -9,17 +9,18 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/SNVDR/briskdel/internal/config"
+	"github.com/SNVDR/briskdel/internal/middleware"
 )
 
 func main() {
 	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("load config failed", "err", err)
+		os.Exit(1)
+	}
 
 	logger := newLogger(cfg.AppEnv)
 
-	if err != nil {
-		slog.Error("server failed", err.Error())
-		os.Exit(1)
-	}
 	if cfg.AppEnv == "production" {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -28,12 +29,16 @@ func main() {
 
 	router := gin.New()
 
-	router.Use(gin.Recovery())
+	router.Use(middleware.RequestLogger(logger), gin.Recovery())
 
 	router.HandleMethodNotAllowed = true
 
 	router.GET("/health", func(ctx *gin.Context) {
 		ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+
+	router.GET("/panic", func(ctx *gin.Context) {
+		panic("test")
 	})
 
 	server := &http.Server{
