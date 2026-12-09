@@ -25,7 +25,7 @@ func main() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	logger.Info("server starting", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
+	logger.Info("server_starting", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
 
 	router := gin.New()
 
@@ -35,10 +35,6 @@ func main() {
 
 	router.GET("/health", func(ctx *gin.Context) {
 		ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
-
-	router.GET("/panic", func(ctx *gin.Context) {
-		panic("test")
 	})
 
 	server := &http.Server{

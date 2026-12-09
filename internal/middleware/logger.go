@@ -9,8 +9,13 @@ import (
 
 func RequestLogger(logger *slog.Logger) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
+
+		startTime := time.Now()
+
+		ctx.Next()
 		status := ctx.Writer.Status()
 		var slogLevel slog.Level
+
 		switch {
 		case status >= 500:
 			slogLevel = slog.LevelError
@@ -19,21 +24,15 @@ func RequestLogger(logger *slog.Logger) gin.HandlerFunc {
 		default:
 			slogLevel = slog.LevelInfo
 		}
-		// код ДО обработчика: запрос пришёл
-		//метод, путь, статус ответа, длительность, IP клиента;
-		startTime := time.Now()
-		ctx.Next() // здесь выполняются следующие middleware и сам обработчик
-		// код ПОСЛЕ: ответ уже сформирован, статус известен
 		elapsed := time.Since(startTime)
-
 		logger.Log(
-			ctx,
+			ctx.Request.Context(),
 			slogLevel,
 			"http_request",
 			"method", ctx.Request.Method,
 			"path", ctx.Request.URL.Path,
 			"client_ip", ctx.ClientIP(),
-			"response_status", ctx.Writer.Status(),
+			"response_status", status,
 			"execution_time", elapsed,
 		)
 	}
