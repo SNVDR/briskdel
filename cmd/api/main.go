@@ -48,39 +48,31 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	// (1) Перехватываем Ctrl+C и сигнал остановки от Docker.
-	//     Без этого процесс умрёт сразу, и остановиться аккуратно мы не успеем.
+	// (1) Interrupt SIGINT SIGTERM
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// (2) Канал: через него горутина сервера сообщит main, что сервер упал.
+	// (2) Communication between goroutines
 	errChn := make(chan error, 1)
 
-	// (3) Запускаем сервер в ОТДЕЛЬНОЙ горутине.
-	//     ListenAndServe не возвращается, пока сервер работает.
-	//     Если запустить его прямо в main, main застрянет здесь навсегда.
+	// (3) Start the server
 	go func() {
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errChn <- err // настоящая авария: сообщаем в main
+			errChn <- err
 		}
-		// ErrServerClosed означает «нас остановили через Shutdown», молчим
+		// ErrServerClosed - stopped by Shutdown
 	}()
 
-	// (4) main останавливается на этой строке и ЖДЁТ одного из двух событий.
+	// (4) main wait events
 	select {
-	case err := <-errChn: // сервер сам упал (например, порт занят)
-		// err := <-errCh	уже мёртв, ListenAndServe вернулся	останавливать нечего: пишем лог и os.Exit(1)
+	case err := <-errChn:
 		logger.Error("server failed", "err", err)
-		os.Exit(1) //пропускает все defer
-	case <-ctx.Done(): // пришёл сигнал: сервер жив, просят остановиться
-		// <-ctx.Done()	жив, обслуживает запросы	остановить его самим и сделать это аккуратно
+		os.Exit(1)
+	case <-ctx.Done():
 		logger.Info("signal received, shutting down the server")
 	}
 
-	// (5) Сюда доходим ТОЛЬКО после сигнала: в первой ветке был os.Exit.
-	//     Останавливаем живой сервер аккуратно, даём ему не больше 5 секунд.
-	// если передать ему уже отменённый контекст, он сразу сдаётся
-	// Поэтому нужен новый контекст со свежим запасом в 5 секунд.
+	// (5) Only after case <-ctx.Done()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -113,10 +105,5 @@ func newLogger(appEnv string) *slog.Logger {
 func registerTestRouters(r *gin.Engine) {
 	r.GET("/health", func(ctx *gin.Context) {
 		ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
-
-	r.GET("/slow", func(ctx *gin.Context) {
-		time.Sleep(time.Second * 3)
-		ctx.JSON(http.StatusOK, gin.H{"status": "done"})
 	})
 }
