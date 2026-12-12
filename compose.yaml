@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:19-alpine
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      - POSTGRES_USER=briskdel
+      - POSTGRES_PASSWORD=4321
+      - POSTGRES_DB=briskdel_db
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U briskdel -d briskdel_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  postgres_data:
