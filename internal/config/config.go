@@ -6,8 +6,9 @@ import (
 )
 
 type Config struct {
-	HTTPAddr string
-	AppEnv   string
+	HTTPAddr    string
+	AppEnv      string
+	DatabaseURL string
 }
 
 func Load() (Config, error) {
@@ -19,6 +20,11 @@ func Load() (Config, error) {
 	appEnv := os.Getenv("APP_ENV")
 	if appEnv == "" {
 		appEnv = "development"
+	}
+
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		return Config{}, fmt.Errorf("DATABASE_URL is empty")
 	}
 
 	if appEnv != "development" && appEnv != "production" {
