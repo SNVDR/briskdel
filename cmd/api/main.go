@@ -14,6 +14,7 @@ import (
 
 	"github.com/SNVDR/briskdel/internal/config"
 	"github.com/SNVDR/briskdel/internal/middleware"
+	"github.com/SNVDR/briskdel/internal/postgres"
 )
 
 func main() {
@@ -30,6 +31,19 @@ func main() {
 	}
 
 	logger.Info("server_starting", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
+
+	startupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+
+	pool, err := postgres.NewPool(startupCtx, cfg.DatabaseURL)
+	cancel()
+
+	if err != nil {
+		logger.Error("pgx pool failed", "err", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	logger.Info("database connected")
 
 	router := gin.New()
 
