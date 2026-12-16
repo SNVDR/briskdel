@@ -35,12 +35,15 @@ func main() {
 	startupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 
 	pool, err := postgres.NewPool(startupCtx, cfg.DatabaseURL)
+	cancel()
+
 	if err != nil {
-		slog.Error("pgx pool failed", "err", err)
+		logger.Error("pgx pool failed", "err", err)
 		os.Exit(1)
 	}
-	cancel()
 	defer pool.Close()
+
+	logger.Info("database connected")
 
 	router := gin.New()
 
