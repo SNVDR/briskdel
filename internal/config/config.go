@@ -32,7 +32,8 @@ func Load() (Config, error) {
 	}
 
 	return Config{
-		HTTPAddr: httpAddr,
-		AppEnv:   appEnv,
+		HTTPAddr:    httpAddr,
+		AppEnv:      appEnv,
+		DatabaseURL: dbURL,
 	}, nil
 }

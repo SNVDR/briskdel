@@ -8,8 +8,7 @@ import (
 )
 
 func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
-	var err error
-	pool, err := pgxpool.New(ctx, "postgres://briskdel:4321@localhost:5433/briskdel_db?sslmode=disable")
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		return nil, fmt.Errorf("can't create pgx pool: %w", err)
 	}
