@@ -1,7 +1,7 @@
 include .env
 export
 
-.PHONY: db-up run
+.PHONY: db-up run b-down migrate-up migrate-down migrate-status run-dev
 
 run:
 	go run ./cmd/api

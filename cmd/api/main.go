@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/SNVDR/briskdel/internal/business"
 	"github.com/SNVDR/briskdel/internal/config"
 	"github.com/SNVDR/briskdel/internal/middleware"
 	"github.com/SNVDR/briskdel/internal/postgres"
@@ -45,6 +46,8 @@ func main() {
 
 	logger.Info("database connected")
 
+	businessesRepository := business.NewRepository(pool)
+
 	router := gin.New()
 
 	router.Use(middleware.RequestLogger(logger), gin.Recovery())
@@ -52,6 +55,15 @@ func main() {
 	router.HandleMethodNotAllowed = true
 
 	registerTestRouters(router)
+
+	router.GET("/businesses", func(ctx *gin.Context) {
+		businesses, err := businessesRepository.List(ctx.Request.Context())
+		if err != nil {
+			logger.Error(err.Error())
+		}
+
+		logger.Info("Businesses", "count", len(businesses))
+	})
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
@@ -120,4 +132,5 @@ func registerTestRouters(r *gin.Engine) {
 	r.GET("/health", func(ctx *gin.Context) {
 		ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
+
 }
