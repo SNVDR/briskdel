@@ -48,6 +48,8 @@ func main() {
 
 	businessesRepository := business.NewRepository(pool)
 
+	businessesHandler := business.NewHandler(businessesRepository, logger)
+
 	router := gin.New()
 
 	router.Use(middleware.RequestLogger(logger), gin.Recovery())
@@ -56,14 +58,7 @@ func main() {
 
 	registerTestRouters(router)
 
-	router.GET("/businesses", func(ctx *gin.Context) {
-		businesses, err := businessesRepository.List(ctx.Request.Context())
-		if err != nil {
-			logger.Error(err.Error())
-		}
-
-		logger.Info("Businesses", "count", len(businesses))
-	})
+	router.GET("/businesses", businessesHandler.List)
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
